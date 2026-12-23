@@ -1,0 +1,63 @@
+name: Sadscans test build
+
+on:
+  push:
+    branches: [sadscans]
+
+permissions: {}
+
+concurrency:
+  group: sadscans
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout keiyoushi
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: keiyoushi/extensions-source
+          persist-credentials: false
+
+      - name: Checkout extension
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: ext
+          persist-credentials: false
+
+      - name: Add extension
+        run: cp -r ext/src/tr/sadscans src/tr/sadscans
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: 25
+          distribution: temurin
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      # The same debug key every time, so a new build installs over the old one
+      - name: Keep debug key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: sadscans-debug-keystore
+
+      - name: Build
+        run: |
+          ./gradlew spotlessApply && diff -r ext/src/tr/sadscans src/tr/sadscans || echo "::warning::spotless"
+          ./gradlew :src:tr:sadscans:testDebugUnitTest :src:tr:sadscans:lintRelease :src:tr:sadscans:assembleRelease
+
+      - name: Publish APK to branch
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir out && cp src/tr/sadscans/build/outputs/apk/release/*.apk out/ && ls -l out
+          cd out && git init -q -b sadscans-apk && git add .
+          git -c user.name=github-actions -c user.email=actions@github.com commit -qm "Test APK ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" sadscans-apk
