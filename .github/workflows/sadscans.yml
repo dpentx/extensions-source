@@ -2,9 +2,12 @@ name: Sadscans test build
 
 on:
   push:
-    branches: [sadscans]
+    branches:
+      - sadscans
+  workflow_dispatch:
 
-permissions: {}
+permissions:
+  contents: read
 
 concurrency:
   group: sadscans
