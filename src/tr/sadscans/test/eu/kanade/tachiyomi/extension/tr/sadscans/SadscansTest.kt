@@ -3,11 +3,29 @@ package eu.kanade.tachiyomi.extension.tr.sadscans
 import keiyoushi.source.model.SManga
 import keiyoushi.utils.parseAs
 import keiyoushi.utils.toJsonString
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.BeforeClass
 import org.junit.Test
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.addSingleton
 
 class SadscansTest {
+
+    companion object {
+        @JvmStatic
+        @BeforeClass
+        fun setUp() {
+            // jsonInstance = Injekt.get(); the app's configuration.
+            Injekt.addSingleton(
+                Json {
+                    ignoreUnknownKeys = true
+                    explicitNulls = false
+                },
+            )
+        }
+    }
 
     private val baseUrl = "https://sadscans.net"
 
