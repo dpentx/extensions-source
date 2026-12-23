@@ -54,7 +54,7 @@ jobs:
       - name: Build
         run: |
           ./gradlew spotlessApply && diff -r ext/src/tr/sadscans src/tr/sadscans || echo "::warning::spotless"
-          ./gradlew :src:tr:sadscans:testDebugUnitTest :src:tr:sadscans:lintRelease :src:tr:sadscans:assembleRelease
+          ./gradlew :src:tr:sadscans:testDebugUnitTest :src:tr:sadscans:lintRelease :src:tr:sadscans:assembleRelease -x :src:tr:sadscans:kspDebugUnitTestKotlin
 
       - name: Publish APK to branch
         env:
